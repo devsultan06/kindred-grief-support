@@ -3,63 +3,71 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Avatar } from "@/components/ui/Avatar";
+import { Drawer } from "@/components/ui/Drawer";
 import { useAuth, useRequiredUser } from "@/components/providers/AuthProvider";
-import { NAVIGATION, type NavItem } from "@/lib/navigation";
+import { NAVIGATION, isFullBleedRoute, type NavItem } from "@/lib/navigation";
 import { ROLE_AREAS } from "@/lib/auth/permissions";
 import { classificationLabel } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import type { Role } from "@/types";
 
-const shellTheme: Record<Role, { aside: string; item: string; active: string; muted: string; suffix?: string; tone: "dark" | "light" }> = {
-  user: { aside: "bg-cream/70 border-line", item: "text-ink-soft hover:bg-white hover:text-ink", active: "bg-white text-forest-800 shadow-soft", muted: "text-ink-muted", tone: "dark" },
-  counsellor: { aside: "bg-white border-line", item: "text-ink-soft hover:bg-cream hover:text-ink", active: "bg-sage-100 text-forest-800", muted: "text-ink-muted", suffix: "Counsellor", tone: "dark" },
-  admin: { aside: "bg-forest-900 border-forest-800", item: "text-sage-200/80 hover:bg-forest-800 hover:text-white", active: "bg-forest-700 text-white", muted: "text-sage-300/70", suffix: "Admin", tone: "light" },
+/** Each role gets a visibly different shell so staff never confuse admin, counsellor and member areas. */
+const THEMES: Record<Role, { aside: string; item: string; active: string; muted: string; card: string; name: string; suffix?: string; tone: "dark" | "light" }> = {
+  user: { aside: "bg-cream/70 border-line", item: "text-ink-soft hover:bg-white hover:text-ink", active: "bg-white text-forest-800 shadow-soft", muted: "text-ink-muted", card: "bg-white ring-1 ring-line", name: "text-ink", tone: "dark" },
+  counsellor: { aside: "bg-white border-line", item: "text-ink-soft hover:bg-cream hover:text-ink", active: "bg-sage-100 text-forest-800", muted: "text-ink-muted", card: "bg-canvas ring-1 ring-line", name: "text-ink", suffix: "Counsellor", tone: "dark" },
+  admin: { aside: "bg-forest-900 border-forest-800 text-white", item: "text-sage-200/80 hover:bg-forest-800 hover:text-white", active: "bg-forest-700 text-white", muted: "text-sage-300/70", card: "bg-forest-800", name: "text-white", suffix: "Admin", tone: "light" },
 };
 
 function isActive(pathname: string, item: NavItem) {
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
+function roleSubtitle(role: Role, classification?: Parameters<typeof classificationLabel>[0]) {
+  if (role === "admin") return "Administrator";
+  if (role === "counsellor") return "Counsellor";
+  return `${classificationLabel(classification)} member`;
+}
+
 export function AppShell({ role, children }: { role: Role; children: React.ReactNode }) {
   const user = useRequiredUser();
-  const { permissions, logout } = useAuth();
+  const { permissions, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const theme = shellTheme[role];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const theme = THEMES[role];
   const items = NAVIGATION[role].items.filter((i) => !i.requires || permissions[i.requires]);
+  const fullBleed = isFullBleedRoute(pathname);
 
-  function handleLogout() {
-    logout();
-    router.replace(role === "user" ? "/login" : ROLE_AREAS[role].login);
+  function handleSignOut() {
+    signOut();
+    router.replace(ROLE_AREAS[role].login);
   }
 
-  const subtitle = role === "user" ? `${classificationLabel(user.classification)} member` : role === "admin" ? "Administrator" : "Counsellor";
-
-  const nav = (
+  const sidebarContent = (
     <>
-      <nav className="flex-1 space-y-1 px-3" aria-label={NAVIGATION[role].label}>
+      <div className="px-6 py-6"><Logo href={ROLE_AREAS[role].home} suffix={theme.suffix} tone={theme.tone} /></div>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label={`${NAVIGATION[role].label} navigation`}>
         <p className={cn("px-3 pb-2 font-inter text-[10px] font-semibold uppercase tracking-[0.16em]", theme.muted)}>{NAVIGATION[role].label}</p>
         {items.map((item) => {
           const active = isActive(pathname, item);
           return (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition", active ? theme.active : theme.item)}>
-              <item.icon className="h-[18px] w-[18px]" />
+            <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition", active ? theme.active : theme.item)}>
+              <item.icon className="h-[18px] w-[18px]" aria-hidden />
               {item.label}
             </Link>
           );
         })}
       </nav>
-      <div className={cn("m-3 flex items-center gap-3 rounded-2xl p-3", role === "admin" ? "bg-forest-800" : "bg-white ring-1 ring-line")}>
-        <Avatar name={user.fullName} size="md" />
+      <div className={cn("m-3 flex items-center gap-3 rounded-2xl p-3", theme.card)}>
+        <Avatar name={user.fullName} />
         <div className="min-w-0 flex-1">
-          <p className={cn("truncate text-sm font-medium", role === "admin" ? "text-white" : "text-ink")}>{user.fullName}</p>
-          <p className={cn("truncate text-xs", theme.muted)}>{subtitle}</p>
+          <p className={cn("truncate text-sm font-medium", theme.name)}>{user.fullName}</p>
+          <p className={cn("truncate text-xs", theme.muted)}>{roleSubtitle(role, user.classification)}</p>
         </div>
-        <button onClick={handleLogout} aria-label="Sign out" title="Sign out" className={cn("rounded-lg p-2 transition", role === "admin" ? "text-sage-200 hover:bg-forest-700" : "text-ink-muted hover:bg-cream hover:text-ink")}>
+        <button type="button" onClick={handleSignOut} aria-label="Sign out" title="Sign out" className={cn("rounded-lg p-2 transition", role === "admin" ? "text-sage-200 hover:bg-forest-700" : "text-ink-muted hover:bg-cream hover:text-ink")}>
           <LogOut className="h-4 w-4" />
         </button>
       </div>
@@ -67,31 +75,22 @@ export function AppShell({ role, children }: { role: Role; children: React.React
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
-      <aside className={cn("sticky top-0 hidden h-screen flex-col border-r lg:flex", theme.aside)}>
-        <div className="px-6 py-6"><Logo href={ROLE_AREAS[role].home} suffix={theme.suffix} tone={theme.tone} /></div>
-        {nav}
-      </aside>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Skip to content</a>
+      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r lg:flex", theme.aside)}>{sidebarContent}</aside>
 
       <header className={cn("sticky top-0 z-30 flex h-16 items-center justify-between border-b px-5 lg:hidden", role === "admin" ? "border-forest-800 bg-forest-900" : "border-line bg-canvas/95 backdrop-blur")}>
         <Logo href={ROLE_AREAS[role].home} suffix={theme.suffix} tone={theme.tone} />
-        <button onClick={() => setOpen(true)} aria-label="Open navigation" className={cn("rounded-full p-2", role === "admin" ? "text-white" : "text-ink")}><Menu className="h-5 w-5" /></button>
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" aria-expanded={menuOpen} className={cn("rounded-full p-2", role === "admin" ? "text-white" : "text-ink")}><Menu className="h-5 w-5" /></button>
       </header>
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-forest-900/30" onClick={() => setOpen(false)} />
-          <aside className={cn("absolute inset-y-0 left-0 flex w-[280px] flex-col border-r", theme.aside, role !== "admin" && "bg-canvas")}>
-            <div className="flex items-center justify-between px-6 py-5">
-              <Logo href={ROLE_AREAS[role].home} suffix={theme.suffix} tone={theme.tone} />
-              <button onClick={() => setOpen(false)} aria-label="Close navigation" className={role === "admin" ? "text-white" : "text-ink"}><X className="h-5 w-5" /></button>
-            </div>
-            {nav}
-          </aside>
-        </div>
-      )}
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label="Navigation" className={theme.aside}>{sidebarContent}</Drawer>
 
-      <main className="min-w-0">
-        <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-10">{children}</div>
+      <main id="main-content" className="min-w-0">
+        {fullBleed ? (
+          <div className="h-[calc(100dvh-4rem)] lg:h-dvh">{children}</div>
+        ) : (
+          <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-10">{children}</div>
+        )}
       </main>
     </div>
   );

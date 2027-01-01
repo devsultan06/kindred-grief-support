@@ -40,3 +40,10 @@ export const NAVIGATION: Record<Role, { label: string; items: NavItem[] }> = {
     ],
   },
 };
+
+/** Routes that render edge-to-edge (chat screens) instead of inside the padded page container. */
+const FULL_BLEED_ROUTES = [/^\/dashboard\/ai-companion$/, /^\/dashboard\/counselling\/[^/]+$/, /^\/counsellor\/sessions\/[^/]+$/];
+
+export function isFullBleedRoute(pathname: string) {
+  return FULL_BLEED_ROUTES.some((r) => r.test(pathname));
+}
