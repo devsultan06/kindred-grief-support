@@ -1,7 +1,8 @@
 import { canAccessAI } from "@/lib/auth/permissions";
 import { readDb, updateDb } from "@/lib/storage/db";
 import { createId, delay } from "@/lib/utils/id";
-import type { AIConversation, AIMessage, PublicUser } from "@/types";
+import type { AIConversation, AIMessage, Database } from "@/types";
+import { requireUser } from "./access";
 import { logActivity } from "./activity.service";
 import { ServiceError } from "./errors";
 
@@ -85,64 +86,73 @@ function pickReply(text: string, history: AIMessage[]): string {
   return candidates[Math.floor(Math.random() * Math.min(candidates.length, theme ? 2 : candidates.length))];
 }
 
-function assertAccess(user: PublicUser) {
-  if (!canAccessAI(user)) throw new ServiceError("The AI companion isn't available for this account.", "FORBIDDEN");
-  if (!readDb().settings.aiCompanionEnabled) throw new ServiceError("The AI companion is temporarily disabled by the administrator.", "FORBIDDEN");
+export const AI_DISABLED_MESSAGE = "The AI companion is temporarily unavailable. Human counselling is still open.";
+
+function assertAccess(db: Database, userId: string) {
+  const user = requireUser(db, userId, canAccessAI, "The AI companion isn't available for this account.");
+  if (!db.settings.aiCompanionEnabled) throw new ServiceError(AI_DISABLED_MESSAGE, "FORBIDDEN");
+  return user;
+}
+
+function findConversation(db: Database, userId: string, conversationId: string) {
+  const convo = db.aiConversations.find((c) => c.id === conversationId && c.userId === userId);
+  if (!convo) throw new ServiceError("Conversation not found", "NOT_FOUND");
+  return convo;
 }
 
 export const aiChatService = {
-  async listConversations(user: PublicUser): Promise<AIConversation[]> {
+  async listConversations(userId: string): Promise<AIConversation[]> {
     await delay(300);
-    assertAccess(user);
-    return readDb().aiConversations.filter((c) => c.userId === user.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const db = readDb();
+    assertAccess(db, userId);
+    return db.aiConversations.filter((c) => c.userId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
 
-  async createConversation(user: PublicUser): Promise<AIConversation> {
+  async createConversation(userId: string): Promise<AIConversation> {
     await delay(200);
-    assertAccess(user);
     return updateDb((db) => {
+      const user = assertAccess(db, userId);
       const now = new Date().toISOString();
-      const convo: AIConversation = { id: createId("ai"), userId: user.id, title: "New conversation", createdAt: now, updatedAt: now, messages: [] };
+      const convo: AIConversation = { id: createId("ai"), userId, title: "New conversation", createdAt: now, updatedAt: now, messages: [] };
       db.aiConversations.push(convo);
-      logActivity(db, "ai_conversation", `${user.fullName} started an AI companion conversation`, user.id);
+      logActivity(db, "ai_conversation", `${user.fullName} started an AI companion conversation`, userId);
       return convo;
     });
   },
 
-  async deleteConversation(user: PublicUser, id: string) {
+  async deleteConversation(userId: string, conversationId: string): Promise<void> {
     await delay(200);
-    assertAccess(user);
     updateDb((db) => {
-      db.aiConversations = db.aiConversations.filter((c) => !(c.id === id && c.userId === user.id));
+      assertAccess(db, userId);
+      db.aiConversations = db.aiConversations.filter((c) => !(c.id === conversationId && c.userId === userId));
     });
   },
 
-  /** Append the user's message immediately. */
-  async addUserMessage(user: PublicUser, conversationId: string, body: string): Promise<AIConversation> {
-    assertAccess(user);
+  /** Append the member's message; resolves immediately so it renders before the reply. */
+  async addUserMessage(userId: string, conversationId: string, body: string): Promise<AIConversation> {
     return updateDb((db) => {
-      const convo = db.aiConversations.find((c) => c.id === conversationId && c.userId === user.id);
-      if (!convo) throw new ServiceError("Conversation not found", "NOT_FOUND");
+      assertAccess(db, userId);
+      const convo = findConversation(db, userId, conversationId);
+      const text = body.trim();
       const now = new Date().toISOString();
-      convo.messages.push({ id: createId("msg"), role: "user", body: body.trim(), createdAt: now });
-      if (convo.title === "New conversation") convo.title = body.trim().slice(0, 48) + (body.trim().length > 48 ? "…" : "");
+      convo.messages.push({ id: createId("msg"), role: "user", body: text, createdAt: now });
+      if (convo.messages.length === 1) convo.title = text.length > 48 ? `${text.slice(0, 48)}…` : text;
       convo.updatedAt = now;
-      return structuredClone(convo);
+      return convo;
     });
   },
 
-  /** Produce a simulated assistant reply after a realistic delay. */
-  async generateReply(user: PublicUser, conversationId: string): Promise<AIConversation> {
+  /** Produce a simulated reply after a realistic delay. */
+  async generateReply(userId: string, conversationId: string): Promise<AIConversation> {
     await delay(1100 + Math.random() * 1100);
-    assertAccess(user);
     return updateDb((db) => {
-      const convo = db.aiConversations.find((c) => c.id === conversationId && c.userId === user.id);
-      if (!convo) throw new ServiceError("Conversation not found", "NOT_FOUND");
-      const lastUser = [...convo.messages].reverse().find((m) => m.role === "user");
+      assertAccess(db, userId);
+      const convo = findConversation(db, userId, conversationId);
+      const lastUser = convo.messages.findLast((m) => m.role === "user");
       const now = new Date().toISOString();
       convo.messages.push({ id: createId("msg"), role: "assistant", body: pickReply(lastUser?.body ?? "", convo.messages), createdAt: now });
       convo.updatedAt = now;
-      return structuredClone(convo);
+      return convo;
     });
   },
 };

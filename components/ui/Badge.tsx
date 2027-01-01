@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils/cn";
-import type { Availability, SessionStatus } from "@/types";
+import { AVAILABILITY_LABELS, SESSION_STATUS_LABELS } from "@/lib/constants";
+import { classificationLabel } from "@/lib/utils/format";
+import type { Availability, Classification, SessionStatus } from "@/types";
 
 type Tone = "neutral" | "sage" | "forest" | "clay" | "rose" | "outline";
 const tones: Record<Tone, string> = {
@@ -22,15 +24,14 @@ export function Badge({ tone = "neutral", className, children, dot }: { tone?: T
 
 const statusTone: Record<SessionStatus, Tone> = { pending: "clay", active: "sage", completed: "neutral", declined: "rose" };
 export function SessionStatusBadge({ status }: { status: SessionStatus }) {
-  return <Badge tone={statusTone[status]} dot>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
+  return <Badge tone={statusTone[status]} dot>{SESSION_STATUS_LABELS[status]}</Badge>;
 }
 
-const availabilityMeta: Record<Availability, { tone: Tone; label: string }> = {
-  available: { tone: "sage", label: "Available" },
-  limited: { tone: "clay", label: "Limited slots" },
-  away: { tone: "neutral", label: "Away" },
-};
+const availabilityTone: Record<Availability, Tone> = { available: "sage", limited: "clay", away: "neutral" };
 export function AvailabilityBadge({ availability }: { availability: Availability }) {
-  const meta = availabilityMeta[availability];
-  return <Badge tone={meta.tone} dot>{meta.label}</Badge>;
+  return <Badge tone={availabilityTone[availability]} dot>{AVAILABILITY_LABELS[availability]}</Badge>;
+}
+
+export function ClassificationBadge({ classification }: { classification?: Classification }) {
+  return <Badge tone={classification === "bereaved" ? "clay" : "sage"}>{classificationLabel(classification)}</Badge>;
 }

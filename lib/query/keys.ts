@@ -1,13 +1,18 @@
+/** React Query keys. Hierarchical so a whole area can be invalidated with its prefix. */
 export const queryKeys = {
-  session: ["session"] as const,
-  counsellors: ["counsellors"] as const,
-  counsellor: (id: string) => ["counsellors", id] as const,
-  user: {
-    sessions: (userId: string) => ["user", userId, "sessions"] as const,
-    activity: (userId: string) => ["user", userId, "activity"] as const,
+  counsellors: {
+    all: ["counsellors"] as const,
+    list: (includeInactive: boolean) => ["counsellors", "list", { includeInactive }] as const,
+    detail: (id: string) => ["counsellors", "detail", id] as const,
   },
-  session_: (id: string) => ["sessions", id] as const,
-  messages: (sessionId: string) => ["sessions", sessionId, "messages"] as const,
+  sessions: {
+    all: ["sessions"] as const,
+    forUser: (userId: string) => ["sessions", "user", userId] as const,
+    forCounsellor: (counsellorId: string) => ["sessions", "counsellor", counsellorId] as const,
+    everything: ["sessions", "admin"] as const,
+    detail: (id: string) => ["sessions", "detail", id] as const,
+    messages: (id: string) => ["sessions", "detail", id, "messages"] as const,
+  },
   ai: {
     conversations: (userId: string) => ["ai", userId, "conversations"] as const,
   },
@@ -15,10 +20,6 @@ export const queryKeys = {
     overview: ["admin", "overview"] as const,
     users: ["admin", "users"] as const,
     user: (id: string) => ["admin", "users", id] as const,
-    sessions: ["admin", "sessions"] as const,
     settings: ["admin", "settings"] as const,
-  },
-  counsellorPortal: {
-    sessions: (counsellorId: string) => ["counsellor", counsellorId, "sessions"] as const,
   },
 } as const;

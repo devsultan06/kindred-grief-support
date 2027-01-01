@@ -105,11 +105,9 @@ export interface UserPermissions {
 }
 
 export interface AppSettings {
-  platformName: string;
   supportEmail: string;
   allowRegistrations: boolean;
   aiCompanionEnabled: boolean;
-  counsellorAutoAssign: boolean;
 }
 
 export interface Database {

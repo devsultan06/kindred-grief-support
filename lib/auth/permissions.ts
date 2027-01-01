@@ -76,10 +76,3 @@ export function enforceUserPermissions(user: PolicySubject, pathname: string): E
 
   return { allowed: true };
 }
-
-export class PermissionError extends Error {
-  constructor(message = "You don't have access to this feature.") {
-    super(message);
-    this.name = "PermissionError";
-  }
-}

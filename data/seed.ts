@@ -1,7 +1,8 @@
 import type { Activity, AIConversation, CounsellingMessage, CounsellingSession, Database, User } from "@/types";
 import { seedCounsellors } from "./counsellors";
 
-export const DB_VERSION = 1;
+/** Bump when the seed or schema changes so existing browsers reseed. */
+export const DB_VERSION = 2;
 
 const DAY = 86_400_000;
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000).toISOString();
@@ -174,11 +175,9 @@ export function createSeedDatabase(): Database {
     aiConversations,
     activity,
     settings: {
-      platformName: "Kindred",
       supportEmail: "support@kindred.example",
       allowRegistrations: true,
       aiCompanionEnabled: true,
-      counsellorAutoAssign: false,
     },
   };
 }

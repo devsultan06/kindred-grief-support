@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, CloudOff, Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -43,5 +43,17 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/** Consistent failure state for queries, with an optional retry. */
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <EmptyState
+      icon={CloudOff}
+      title="Something went wrong"
+      description={message}
+      action={onRetry && <button type="button" onClick={onRetry} className="text-sm font-medium text-forest-700 underline underline-offset-4">Try again</button>}
+    />
   );
 }

@@ -2,21 +2,26 @@ import { canAccessCounselling } from "@/lib/auth/permissions";
 import { readDb, updateDb } from "@/lib/storage/db";
 import { createId, delay } from "@/lib/utils/id";
 import type { SessionRequestInput } from "@/lib/validations/counsellor";
-import type { Counsellor, CounsellingMessage, CounsellingSession, PublicUser, SessionStatus } from "@/types";
+import type { Classification, Counsellor, CounsellingMessage, CounsellingSession, Database, SessionStatus } from "@/types";
+import { fromLocalDateTime } from "@/lib/utils/format";
+import { requireUser } from "./access";
 import { logActivity } from "./activity.service";
 import { ServiceError } from "./errors";
 
 export interface SessionWithPeople extends CounsellingSession {
-  counsellor: Counsellor;
+  counsellor: Pick<Counsellor, "id" | "name" | "title" | "photo">;
   userName: string;
   userAge?: number;
-  userClassification?: PublicUser["classification"];
+  userClassification?: Classification;
   lastMessage?: CounsellingMessage;
 }
 
-function hydrate(session: CounsellingSession): SessionWithPeople {
-  const db = readDb();
-  const counsellor = db.counsellors.find((c) => c.id === session.counsellorId)!;
+const REMOVED_COUNSELLOR = { name: "Former counsellor", title: "No longer on Kindred", photo: "" };
+
+/** Joins a session with the people on it. Takes the db so lists read storage once, not per row. */
+function hydrate(db: Database, session: CounsellingSession): SessionWithPeople {
+  const found = db.counsellors.find((c) => c.id === session.counsellorId);
+  const counsellor = found ? { id: found.id, name: found.name, title: found.title, photo: found.photo } : { id: session.counsellorId, ...REMOVED_COUNSELLOR };
   const user = db.users.find((u) => u.id === session.userId);
   const thread = db.messages.filter((msg) => msg.sessionId === session.id);
   return {
@@ -29,6 +34,24 @@ function hydrate(session: CounsellingSession): SessionWithPeople {
   };
 }
 
+export type Viewer = { userId: string; counsellorId?: undefined } | { counsellorId: string; userId?: undefined };
+
+const NO_COUNSELLING = "Counselling isn't available for this account.";
+const newestFirst = (a: CounsellingSession, b: CounsellingSession) => b.createdAt.localeCompare(a.createdAt);
+
+/** Valid lifecycle moves; anything else is rejected (e.g. reopening a completed session). */
+const ALLOWED_TRANSITIONS: Record<SessionStatus, SessionStatus[]> = {
+  pending: ["active", "declined"],
+  active: ["completed"],
+  completed: [],
+  declined: [],
+};
+
+function assertParticipant(session: CounsellingSession, viewer: Viewer) {
+  const ok = viewer.userId ? session.userId === viewer.userId : session.counsellorId === viewer.counsellorId;
+  if (!ok) throw new ServiceError("You don't have access to this conversation.", "FORBIDDEN");
+}
+
 const simulatedReplies = [
   "Thank you for sharing that with me. Take your time, there's no rush here.",
   "That makes a lot of sense given everything you've described. How are you feeling as you write this?",
@@ -38,41 +61,48 @@ const simulatedReplies = [
 ];
 
 export const counsellingService = {
-  async listForUser(user: PublicUser): Promise<SessionWithPeople[]> {
+  async listForUser(userId: string): Promise<SessionWithPeople[]> {
     await delay(350);
-    if (!canAccessCounselling(user)) throw new ServiceError("Counselling isn't available for this account.", "FORBIDDEN");
-    return readDb().sessions.filter((s) => s.userId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(hydrate);
+    const db = readDb();
+    requireUser(db, userId, canAccessCounselling, NO_COUNSELLING);
+    return db.sessions.filter((s) => s.userId === userId).sort(newestFirst).map((s) => hydrate(db, s));
   },
 
   async listForCounsellor(counsellorId: string): Promise<SessionWithPeople[]> {
     await delay(350);
-    return readDb().sessions.filter((s) => s.counsellorId === counsellorId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(hydrate);
+    const db = readDb();
+    return db.sessions.filter((s) => s.counsellorId === counsellorId).sort(newestFirst).map((s) => hydrate(db, s));
   },
 
   async listAll(): Promise<SessionWithPeople[]> {
     await delay(350);
-    return readDb().sessions.slice().sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt)).map(hydrate);
+    const db = readDb();
+    return db.sessions.slice().sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt)).map((s) => hydrate(db, s));
   },
 
   /** Fetch a session, checking that the viewer is a participant. */
-  async get(sessionId: string, viewer: { userId?: string; counsellorId?: string }): Promise<SessionWithPeople> {
+  async get(sessionId: string, viewer: Viewer): Promise<SessionWithPeople> {
     await delay(250);
-    const s = readDb().sessions.find((x) => x.id === sessionId);
+    const db = readDb();
+    const s = db.sessions.find((x) => x.id === sessionId);
     if (!s) throw new ServiceError("This conversation could not be found.", "NOT_FOUND");
-    const isParticipant = (viewer.userId && s.userId === viewer.userId) || (viewer.counsellorId && s.counsellorId === viewer.counsellorId);
-    if (!isParticipant) throw new ServiceError("You don't have access to this conversation.", "FORBIDDEN");
-    return hydrate(s);
+    assertParticipant(s, viewer);
+    return hydrate(db, s);
   },
 
-  async messages(sessionId: string): Promise<CounsellingMessage[]> {
+  async messages(sessionId: string, viewer: Viewer): Promise<CounsellingMessage[]> {
     await delay(200);
-    return readDb().messages.filter((msg) => msg.sessionId === sessionId);
+    const db = readDb();
+    const s = db.sessions.find((x) => x.id === sessionId);
+    if (!s) throw new ServiceError("This conversation could not be found.", "NOT_FOUND");
+    assertParticipant(s, viewer);
+    return db.messages.filter((msg) => msg.sessionId === sessionId);
   },
 
-  async requestSession(user: PublicUser, counsellorId: string, input: SessionRequestInput): Promise<CounsellingSession> {
+  async requestSession(userId: string, counsellorId: string, input: SessionRequestInput): Promise<CounsellingSession> {
     await delay(700);
-    if (!canAccessCounselling(user)) throw new ServiceError("Counselling isn't available for this account.", "FORBIDDEN");
     return updateDb((db) => {
+      const user = requireUser(db, userId, canAccessCounselling, NO_COUNSELLING);
       const counsellor = db.counsellors.find((c) => c.id === counsellorId && c.active);
       if (!counsellor) throw new ServiceError("This counsellor isn't taking requests right now.");
       const open = db.sessions.find((s) => s.userId === user.id && s.counsellorId === counsellorId && (s.status === "pending" || s.status === "active"));
@@ -85,7 +115,7 @@ export const counsellingService = {
         status: "pending",
         type: input.type,
         topic: input.topic,
-        scheduledAt: new Date(input.preferredDate).toISOString(),
+        scheduledAt: fromLocalDateTime(input.preferredDate, input.preferredTime).toISOString(),
         createdAt: now,
       };
       db.sessions.push(session);
@@ -95,11 +125,13 @@ export const counsellingService = {
     });
   },
 
-  async sendMessage(sessionId: string, sender: "user" | "counsellor", body: string): Promise<CounsellingMessage> {
+  async sendMessage(sessionId: string, viewer: Viewer, body: string): Promise<CounsellingMessage> {
     await delay(250);
     return updateDb((db) => {
       const s = db.sessions.find((x) => x.id === sessionId);
       if (!s) throw new ServiceError("Conversation not found", "NOT_FOUND");
+      assertParticipant(s, viewer);
+      const sender = viewer.userId ? "user" : "counsellor";
       if (s.status === "completed" || s.status === "declined") throw new ServiceError("This conversation is closed.");
       const msg: CounsellingMessage = { id: createId("m"), sessionId, sender, body: body.trim(), createdAt: new Date().toISOString() };
       db.messages.push(msg);
@@ -125,6 +157,7 @@ export const counsellingService = {
     return updateDb((db) => {
       const s = db.sessions.find((x) => x.id === sessionId);
       if (!s) throw new ServiceError("Session not found", "NOT_FOUND");
+      if (!ALLOWED_TRANSITIONS[s.status].includes(status)) throw new ServiceError(`A ${s.status} session can't be marked ${status}.`);
       s.status = status;
       const counsellor = db.counsellors.find((c) => c.id === s.counsellorId);
       const user = db.users.find((u) => u.id === s.userId);
