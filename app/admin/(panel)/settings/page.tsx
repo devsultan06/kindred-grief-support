@@ -31,7 +31,7 @@ export default function AdminSettingsPage() {
   return (
     <>
       <PageHeader eyebrow="Administration" title="Settings" description="Platform preferences and your administrator profile." />
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="card p-6 sm:p-8">
           <h2 className="font-medium text-ink">Platform</h2>
           {save.isSuccess && !draft && <Alert tone="success" className="mt-4">Settings saved.</Alert>}

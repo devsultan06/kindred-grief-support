@@ -43,7 +43,7 @@ export default function SafetyPage() {
   return (
     <>
       <Suspense><RedirectNotice /></Suspense>
-      <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <p className="eyebrow">Support & safety</p>
           <h1 className="mt-3 font-serif text-4xl tracking-tight text-forest-900">Support that&apos;s here for you.</h1>

@@ -34,7 +34,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader eyebrow="Account" title="Your profile" description="Keep your details up to date. Only you and platform administrators can see this information." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="card space-y-5 p-6 sm:p-8" noValidate>
           {mutation.isSuccess && !isDirty && <Alert tone="success">Your profile has been updated.</Alert>}
           {mutation.isError && <Alert tone="error">{mutation.error.message}</Alert>}

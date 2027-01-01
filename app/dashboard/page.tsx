@@ -58,7 +58,7 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <CounsellingSummary sessions={sessions.data} isLoading={sessions.isLoading} error={sessions.error} onRetry={() => sessions.refetch()} />
         <div className="space-y-6">
           {upcoming && (

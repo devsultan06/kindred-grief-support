@@ -19,7 +19,7 @@ interface Props {
 
 export function CounsellingSummary({ sessions, isLoading, error, onRetry }: Props) {
   return (
-    <section className="card p-6" aria-labelledby="counselling-summary">
+    <section className="card min-w-0 p-6" aria-labelledby="counselling-summary">
       <div className="flex items-center justify-between">
         <h2 id="counselling-summary" className="font-medium text-ink">Your counselling</h2>
         <Link href="/dashboard/counselling" className="text-sm text-forest-700 hover:underline">View all</Link>

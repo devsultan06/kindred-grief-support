@@ -50,7 +50,7 @@ export default function CounsellorDashboardPage() {
         ))}
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">

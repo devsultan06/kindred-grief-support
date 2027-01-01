@@ -50,7 +50,7 @@ const features = [
 export function FeaturesSection() {
   return (
     <section className="py-24">
-      <div className="container-page grid gap-14 lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="container-page grid grid-cols-1 gap-14 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading eyebrow="What Kindred offers" title="Support that adapts to where you are." description="Different moments ask for different kinds of care. Kindred gives each member the right mix, and is careful about which tools are appropriate." />
           <div className="relative mt-10 hidden aspect-[4/3] overflow-hidden rounded-3xl lg:block">

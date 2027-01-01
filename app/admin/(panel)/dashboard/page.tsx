@@ -55,7 +55,7 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section className="card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-medium text-ink">New registrations · last 6 months</h2>
