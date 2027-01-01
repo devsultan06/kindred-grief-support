@@ -61,7 +61,7 @@ export default function CounsellingPage() {
       <div role="tabpanel" id="panel-directory" aria-labelledby="tab-directory" hidden={tab !== "directory"}>
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <SearchInput id="counsellor-search" value={query} onChange={setQuery} placeholder="Search name, focus or language" />
-          <div className="scrollbar-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by focus area">
+          <div className="scrollbar-thin relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by focus area">
             {focusAreas.map((a) => (
               <button key={a} type="button" aria-pressed={focus === a} onClick={() => setFocus(a)} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-sm transition", focus === a ? "bg-sage-100 text-forest-800" : "text-ink-soft hover:bg-white")}>{a}</button>
             ))}

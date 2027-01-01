@@ -32,7 +32,7 @@ export default function HowItWorksPage() {
       <section className="py-24">
         <div className="container-page">
           <SectionHeading eyebrow="Access by membership" title="What each member can use." description="This policy is a product decision for the prototype. It is not a clinically validated safety system." />
-          <div className="mt-12 overflow-x-auto rounded-3xl border border-line bg-white">
+          <div className="relative mt-12 overflow-x-auto rounded-3xl border border-line bg-white">
             <table className="w-full min-w-[520px] text-left">
               <thead>
                 <tr className="border-b border-line text-sm text-ink-muted">

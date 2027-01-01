@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils/cn";
 /** Shared data-table primitives so every table in the app looks the same. */
 export function Table({ children, minWidth = "min-w-[760px]" }: { children: ReactNode; minWidth?: string }) {
   return (
-    <div className="scrollbar-thin overflow-x-auto">
+    <div className="scrollbar-thin relative overflow-x-auto">
       <table className={cn("w-full text-left text-sm", minWidth)}>{children}</table>
     </div>
   );
