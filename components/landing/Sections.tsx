@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, HeartHandshake, Lock, MessageCircleHeart, Sparkles, UserRoundCheck, LifeBuoy, EyeOff } from "lucide-react";
+import { ArrowRight, HeartHandshake, Lock, MessageCircleHeart, BookHeart, UserRoundCheck, LifeBuoy, EyeOff } from "lucide-react";
 import { seedCounsellors } from "@/data/counsellors";
 import { AvailabilityBadge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -44,7 +44,7 @@ const features = [
   { Icon: MessageCircleHeart, title: "An AI companion for everyday moments", body: "A calm, reflective conversation partner for stress, low days and busy minds. Supportive, never a substitute for professional care.", note: "For non-bereaved members" },
   { Icon: UserRoundCheck, title: "Qualified human counsellors", body: "Browse counsellors by expertise, language and availability, then request a chat, voice or video session.", note: "For every member" },
   { Icon: HeartHandshake, title: "Grief support led by people", body: "When you are grieving, Kindred routes you to human support only. Loss deserves a person who can truly sit with you.", note: "For bereaved members" },
-  { Icon: Sparkles, title: "Faith and culture aware", body: "Counsellors who understand Christian and Muslim traditions, so your beliefs can be part of the conversation if you wish.", note: "Optional, always" },
+  { Icon: BookHeart, title: "Faith and culture aware", body: "Counsellors who understand Christian and Muslim traditions, so your beliefs can be part of the conversation if you wish.", note: "Optional, always" },
 ];
 
 export function FeaturesSection() {

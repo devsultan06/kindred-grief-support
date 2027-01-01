@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { History, Leaf, Plus, Trash2, X } from "lucide-react";
 import { useAuth, useRequiredUser } from "@/components/providers/AuthProvider";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { MessageBubble, TypingIndicator } from "@/components/chat/MessageBubble";
@@ -108,7 +108,7 @@ export default function AICompanionPage() {
       <section className="flex min-w-0 flex-1 flex-col bg-canvas">
         <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-700 text-sage-100"><Sparkles className="h-[18px] w-[18px]" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-700 text-sage-100"><Leaf className="h-[18px] w-[18px]" aria-hidden /></span>
             <div className="min-w-0">
               <p className="truncate font-medium text-ink">Willow <span className="ml-1 rounded-full bg-sage-100 px-2 py-0.5 font-inter text-[10px] font-semibold uppercase tracking-wider text-forest-700">AI companion</span></p>
               <p className="truncate text-xs text-ink-muted">{active ? active.title : "A gentle space to think out loud"}</p>
@@ -127,7 +127,7 @@ export default function AICompanionPage() {
             </Alert>
             {!active || active.messages.length === 0 ? (
               <div className="py-10 text-center">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage-100 text-forest-700"><Sparkles className="h-6 w-6" /></span>
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage-100 text-forest-700"><Leaf className="h-6 w-6" aria-hidden /></span>
                 <h2 className="mt-5 font-serif text-3xl text-forest-900">What&apos;s on your mind?</h2>
                 <p className="mx-auto mt-2 max-w-sm text-ink-muted">Start wherever feels natural. There&apos;s no right way to begin.</p>
                 <div className="mx-auto mt-8 grid max-w-lg gap-2 sm:grid-cols-2">

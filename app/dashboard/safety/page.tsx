@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { HeartHandshake, Sparkles } from "lucide-react";
+import { HeartHandshake } from "lucide-react";
 import { useAuth, useRequiredUser } from "@/components/providers/AuthProvider";
 import { EmergencyPanel } from "@/components/dashboard/EmergencyPanel";
 import { ButtonLink } from "@/components/ui/Button";
@@ -54,7 +54,7 @@ export default function SafetyPage() {
           <div className="mt-8 space-y-4">
             {SUPPORT_RESOURCES.map((r) => (
               <article key={r.title} className="flex gap-4 rounded-2xl border border-line bg-white p-5">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-sage-400" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage-100 text-forest-700"><r.icon className="h-5 w-5" aria-hidden /></span>
                 <div>
                   <h3 className="font-medium text-ink">{r.title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-ink-muted">{r.body}</p>

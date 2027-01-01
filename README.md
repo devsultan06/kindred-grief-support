@@ -32,6 +32,7 @@ npm run dev        # http://localhost:3000
 npm run build      # production build
 npm run start      # serve the production build
 npm run typecheck  # TypeScript only
+npm run lint       # ESLint (Next.js core-web-vitals + TypeScript rules)
 ```
 
 Fonts are downloaded by `next/font` at build time, so the first build needs internet access.
@@ -76,7 +77,7 @@ It is applied in four independent layers, so hiding a nav link is never the only
 1. **Edge:** `proxy.ts` reads the mock session cookie and redirects before any page renders (this covers direct URL entry such as a bereaved user typing `/dashboard/ai-companion`).
 2. **Client route guard:** `components/auth/RoleGuard.tsx` re-runs the same policy on every navigation.
 3. **Page:** the AI companion page refuses to render without `canAccessAI`.
-4. **Service:** `services/ai-chat.service.ts` throws if a bereaved account calls it.
+4. **Service:** the AI and counselling services re-load the account from storage on every call and throw if it is bereaved, deactivated or not a participant. An edited browser session object is not enough to bypass them. Admins can also switch the AI companion off for everyone in Settings.
 
 Members cannot change their own classification (only an admin can), and self-registration can only create member accounts.
 
@@ -86,14 +87,18 @@ Members cannot change their own classification (only an admin can), and self-reg
 data/seed.ts, data/counsellors.ts   Seed users, counsellors, sessions, messages, AI chats, activity
 lib/storage/db.ts                   localStorage "database" (auto-seeds, versioned, resettable)
 lib/auth/session.ts                 Simulated session (localStorage + mirrored cookie for proxy.ts)
+lib/auth/session-store.ts           External store read with useSyncExternalStore (syncs across tabs)
 services/*.service.ts               Async mock APIs with artificial latency:
   auth · user · counsellor · counselling · ai-chat · analytics · settings · activity
-lib/query/keys.ts                   React Query keys
+lib/query/keys.ts                   Hierarchical React Query keys
+lib/hooks/                          Shared query hooks (useCounsellors, useSessions, dialog behaviour)
+lib/constants.ts                    Shared option lists, labels, time slots, page size
 lib/pagination.ts                   Pagination meta + paginate() helper (CropHouse convention)
 ```
 
 - The AI companion ("Willow") chooses varied, empathetic replies by theme with simulated typing delay, avoids repeating itself, and gives crisis guidance when it detects risk words.
 - Counsellor replies on the member side are simulated. Counsellors can also reply for real from the counsellor portal, and both views share the same thread.
+- Session requests use a date plus a fixed time slot in the member's local time zone. Session status can only move pending → active/declined and active → completed.
 - Admin → Settings → **Reset demo data** restores the seed at any time.
 
 ## 7. Limitations

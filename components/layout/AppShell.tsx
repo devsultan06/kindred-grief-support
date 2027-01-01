@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils/cn";
 import type { Role } from "@/types";
 
 /** Each role gets a visibly different shell so staff never confuse admin, counsellor and member areas. */
-const THEMES: Record<Role, { aside: string; item: string; active: string; muted: string; card: string; name: string; suffix?: string; tone: "dark" | "light" }> = {
-  user: { aside: "bg-cream/70 border-line", item: "text-ink-soft hover:bg-white hover:text-ink", active: "bg-white text-forest-800 shadow-soft", muted: "text-ink-muted", card: "bg-white ring-1 ring-line", name: "text-ink", tone: "dark" },
-  counsellor: { aside: "bg-white border-line", item: "text-ink-soft hover:bg-cream hover:text-ink", active: "bg-sage-100 text-forest-800", muted: "text-ink-muted", card: "bg-canvas ring-1 ring-line", name: "text-ink", suffix: "Counsellor", tone: "dark" },
-  admin: { aside: "bg-forest-900 border-forest-800 text-white", item: "text-sage-200/80 hover:bg-forest-800 hover:text-white", active: "bg-forest-700 text-white", muted: "text-sage-300/70", card: "bg-forest-800", name: "text-white", suffix: "Admin", tone: "light" },
+const THEMES: Record<Role, { aside: string; drawer: string; item: string; active: string; muted: string; card: string; name: string; suffix?: string; tone: "dark" | "light" }> = {
+  user: { aside: "bg-cream/70 border-line", drawer: "bg-cream", item: "text-ink-soft hover:bg-white hover:text-ink", active: "bg-white text-forest-800 shadow-soft", muted: "text-ink-muted", card: "bg-white ring-1 ring-line", name: "text-ink", tone: "dark" },
+  counsellor: { aside: "bg-white border-line", drawer: "bg-white", item: "text-ink-soft hover:bg-cream hover:text-ink", active: "bg-sage-100 text-forest-800", muted: "text-ink-muted", card: "bg-canvas ring-1 ring-line", name: "text-ink", suffix: "Counsellor", tone: "dark" },
+  admin: { aside: "bg-forest-900 border-forest-800 text-white", drawer: "bg-forest-900 text-white", item: "text-sage-200/80 hover:bg-forest-800 hover:text-white", active: "bg-forest-700 text-white", muted: "text-sage-300/70", card: "bg-forest-800", name: "text-white", suffix: "Admin", tone: "light" },
 };
 
 function isActive(pathname: string, item: NavItem) {
@@ -83,7 +83,7 @@ export function AppShell({ role, children }: { role: Role; children: React.React
         <Logo href={ROLE_AREAS[role].home} suffix={theme.suffix} tone={theme.tone} />
         <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" aria-expanded={menuOpen} className={cn("rounded-full p-2", role === "admin" ? "text-white" : "text-ink")}><Menu className="h-5 w-5" /></button>
       </header>
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label="Navigation" className={theme.aside}>{sidebarContent}</Drawer>
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label="Navigation" className={theme.drawer}>{sidebarContent}</Drawer>
 
       <main id="main-content" className="min-w-0">
         {fullBleed ? (

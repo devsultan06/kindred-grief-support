@@ -7,7 +7,8 @@ export function ResourceList({ title }: { title: string }) {
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         {SUPPORT_RESOURCES.map((r) => (
           <article key={r.title} className="rounded-2xl border border-line bg-canvas p-5">
-            <h3 className="font-serif text-lg text-forest-900">{r.title}</h3>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sage-100 text-forest-700"><r.icon className="h-5 w-5" aria-hidden /></span>
+            <h3 className="mt-4 font-serif text-lg text-forest-900">{r.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{r.body}</p>
           </article>
         ))}
