@@ -7,7 +7,7 @@ import { HeartHandshake, Sparkles } from "lucide-react";
 import { useAuth, useRequiredUser } from "@/components/providers/AuthProvider";
 import { EmergencyPanel } from "@/components/dashboard/EmergencyPanel";
 import { ButtonLink } from "@/components/ui/Button";
-import { useCounsellors } from "@/lib/hooks/useData";
+import { useCounsellors } from "@/lib/hooks/useCounsellors";
 import { Avatar } from "@/components/ui/Avatar";
 import { AvailabilityBadge } from "@/components/ui/Badge";
 import { SUPPORT_RESOURCES } from "@/lib/resources";

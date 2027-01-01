@@ -10,13 +10,14 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { Alert, PageHeader } from "@/components/ui/Feedback";
 import { Badge } from "@/components/ui/Badge";
+import { GENDER_OPTIONS, RELIGION_OPTIONS } from "@/lib/constants";
 import { ProfileSchema, type ProfileInput, type ProfileOutput } from "@/lib/validations/auth";
 import { classificationLabel, formatDate } from "@/lib/utils/format";
 import { userService } from "@/services/user.service";
 
 export default function ProfilePage() {
   const user = useRequiredUser();
-  const { setUser, permissions } = useAuth();
+  const { signIn, permissions } = useAuth();
   const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<ProfileInput, unknown, ProfileOutput>({
     resolver: zodResolver(ProfileSchema),
     defaultValues: { fullName: user.fullName, username: user.username, email: user.email, age: user.age ?? 18, religion: user.religion ?? "christian", gender: user.gender ?? "female" },
@@ -25,7 +26,7 @@ export default function ProfilePage() {
   const mutation = useMutation({
     mutationFn: (v: ProfileOutput) => userService.updateProfile(user.id, v),
     onSuccess: (updated) => {
-      setUser(updated);
+      signIn(updated);
       reset({ fullName: updated.fullName, username: updated.username, email: updated.email, age: updated.age, religion: updated.religion, gender: updated.gender });
     },
   });
@@ -44,11 +45,11 @@ export default function ProfilePage() {
           </div>
           <div className="grid gap-5 sm:grid-cols-3">
             <TextField label="Age" type="number" error={errors.age?.message} {...register("age")} />
-            <SelectField label="Gender" options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} {...register("gender")} />
-            <SelectField label="Religion" options={[{ value: "christian", label: "Christian" }, { value: "muslim", label: "Muslim" }]} {...register("religion")} />
+            <SelectField label="Gender" options={GENDER_OPTIONS} {...register("gender")} />
+            <SelectField label="Religion" options={RELIGION_OPTIONS} {...register("religion")} />
           </div>
           <div className="flex justify-end gap-3 border-t border-line pt-5">
-            <Button variant="ghost" disabled={!isDirty} onClick={() => reset()}>Discard</Button>
+            <Button variant="ghost" disabled={!isDirty || mutation.isPending} onClick={() => reset()}>Discard</Button>
             <Button type="submit" loading={mutation.isPending} disabled={!isDirty}>Save changes</Button>
           </div>
         </form>
