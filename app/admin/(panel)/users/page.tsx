@@ -3,22 +3,25 @@
 import Link from "next/link";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Search, Users } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/Feedback";
-import { Pagination } from "@/components/ui/Pagination";
+import { FilterSelect, SearchInput } from "@/components/ui/Filters";
+import { TablePagination } from "@/components/ui/Pagination";
+import { Table, TableCard, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { queryKeys } from "@/lib/query/keys";
 import { capitalise, classificationLabel, formatDate } from "@/lib/utils/format";
 import { userService, type UserListParams } from "@/services/user.service";
 
-const selectCls = "h-10 rounded-full border border-line bg-white px-4 text-sm text-ink-soft focus:border-forest-500 focus:outline-none";
+type ClassFilter = NonNullable<UserListParams["classification"]>;
+type StatusFilter = NonNullable<UserListParams["status"]>;
 
 export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
-  const [classification, setClassification] = useState<UserListParams["classification"]>("all");
-  const [status, setStatus] = useState<UserListParams["status"]>("all");
+  const [classification, setClassification] = useState<ClassFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
   const debounced = useDebouncedValue(search, 250);
   const params = { search: debounced, classification, status, page, pageSize: 10 };
@@ -27,56 +30,53 @@ export default function AdminUsersPage() {
   return (
     <>
       <PageHeader eyebrow="Administration" title="Users" description="Search, filter and manage member accounts." />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <label htmlFor="user-search" className="sr-only">Search users</label>
-          <input id="user-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name, email or username" className="h-10 w-full rounded-full border border-line bg-white pl-10 pr-4 text-sm focus:border-forest-500 focus:outline-none focus:ring-4 focus:ring-sage-100" />
-        </div>
-        <label className="sr-only" htmlFor="f-class">Classification</label>
-        <select id="f-class" value={classification} onChange={(e) => { setClassification(e.target.value as UserListParams["classification"]); setPage(1); }} className={selectCls}>
-          <option value="all">All classifications</option><option value="bereaved">Bereaved</option><option value="non-bereaved">Non-bereaved</option>
-        </select>
-        <label className="sr-only" htmlFor="f-status">Status</label>
-        <select id="f-status" value={status} onChange={(e) => { setStatus(e.target.value as UserListParams["status"]); setPage(1); }} className={selectCls}>
-          <option value="all">All statuses</option><option value="active">Active</option><option value="deactivated">Deactivated</option>
-        </select>
-      </div>
-
-      <section className={`card overflow-hidden transition-opacity ${isFetching ? "opacity-70" : ""}`}>
-        {isLoading ? <div className="space-y-2 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div> : !data?.items.length ? (
+      <TableCard
+        title="All members"
+        description={data ? `${data.pagination.total} matching accounts` : undefined}
+        toolbar={
+          <>
+            <SearchInput id="user-search" value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search name, email or username" />
+            <FilterSelect id="f-class" label="Classification" value={classification} onChange={(v) => { setClassification(v); setPage(1); }} options={[{ value: "all", label: "All classifications" }, { value: "bereaved", label: "Bereaved" }, { value: "non-bereaved", label: "Non-bereaved" }]} />
+            <FilterSelect id="f-status" label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "all", label: "All statuses" }, { value: "active", label: "Active" }, { value: "deactivated", label: "Deactivated" }]} />
+          </>
+        }
+      >
+        {isLoading ? (
+          <div className="space-y-2 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        ) : !data?.items.length ? (
           <div className="p-5"><EmptyState icon={Users} title="No users found" description="Try adjusting your search or filters." /></div>
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left text-sm">
-                <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wider text-ink-muted">
-                  <tr>{["Member", "Age", "Religion", "Gender", "Classification", "Registered", "Status"].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {data.items.map((u) => (
-                    <tr key={u.id} className="transition hover:bg-canvas">
-                      <td className="px-5 py-3">
-                        <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3">
-                          <Avatar name={u.fullName} size="sm" />
-                          <span><span className="block font-medium text-ink hover:underline">{u.fullName}</span><span className="text-xs text-ink-muted">{u.email}</span></span>
-                        </Link>
-                      </td>
-                      <td className="px-5 py-3 tabular-nums">{u.age}</td>
-                      <td className="px-5 py-3">{u.religion ? capitalise(u.religion) : "—"}</td>
-                      <td className="px-5 py-3">{u.gender ? capitalise(u.gender) : "—"}</td>
-                      <td className="px-5 py-3"><Badge tone={u.classification === "bereaved" ? "clay" : "sage"}>{classificationLabel(u.classification)}</Badge></td>
-                      <td className="px-5 py-3 text-ink-muted">{formatDate(u.createdAt)}</td>
-                      <td className="px-5 py-3"><Badge tone={u.status === "active" ? "outline" : "rose"} dot>{capitalise(u.status)}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pagination page={data.page} pageCount={data.pageCount} total={data.total} onChange={setPage} />
-          </>
+          <div className={isFetching ? "opacity-70 transition-opacity" : "transition-opacity"}>
+            <Table minWidth="min-w-[900px]">
+              <THead>
+                <Th>Member</Th><Th>Age</Th><Th>Religion</Th><Th>Gender</Th><Th>Classification</Th><Th>Registered</Th><Th>Status</Th><Th className="text-right"><span className="sr-only">Actions</span></Th>
+              </THead>
+              <TBody>
+                {data.items.map((u) => (
+                  <Tr key={u.id}>
+                    <Td>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={u.fullName} size="sm" />
+                        <span><span className="block font-medium text-ink">{u.fullName}</span><span className="text-xs text-ink-muted">{u.email}</span></span>
+                      </div>
+                    </Td>
+                    <Td className="tabular-nums">{u.age}</Td>
+                    <Td>{u.religion ? capitalise(u.religion) : "—"}</Td>
+                    <Td>{u.gender ? capitalise(u.gender) : "—"}</Td>
+                    <Td><Badge tone={u.classification === "bereaved" ? "clay" : "sage"}>{classificationLabel(u.classification)}</Badge></Td>
+                    <Td className="text-ink-muted">{formatDate(u.createdAt)}</Td>
+                    <Td><Badge tone={u.status === "active" ? "outline" : "rose"} dot>{capitalise(u.status)}</Badge></Td>
+                    <Td className="text-right">
+                      <Link href={`/admin/users/${u.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-forest-700 hover:underline">View<ChevronRight className="h-3.5 w-3.5" /></Link>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+            <TablePagination pagination={data.pagination} onPageChange={setPage} disabled={isFetching} />
+          </div>
         )}
-      </section>
+      </TableCard>
     </>
   );
 }

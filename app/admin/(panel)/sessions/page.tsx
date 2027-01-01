@@ -6,67 +6,77 @@ import { CalendarClock } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { SessionStatusBadge } from "@/components/ui/Badge";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/Feedback";
+import { FilterSelect, SearchInput } from "@/components/ui/Filters";
 import { Modal } from "@/components/ui/Modal";
+import { TablePagination } from "@/components/ui/Pagination";
+import { Table, TableCard, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { paginate } from "@/lib/pagination";
 import { queryKeys } from "@/lib/query/keys";
 import { capitalise, classificationLabel, formatDate, formatDateTime, formatTime } from "@/lib/utils/format";
 import { counsellingService, type SessionWithPeople } from "@/services/counselling.service";
 import type { SessionStatus, SessionType } from "@/types";
 
-const selectCls = "h-10 rounded-full border border-line bg-white px-4 text-sm text-ink-soft focus:border-forest-500 focus:outline-none";
-
 export default function AdminSessionsPage() {
   const { data, isLoading } = useQuery({ queryKey: queryKeys.admin.sessions, queryFn: counsellingService.listAll });
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState<SessionStatus | "all">("all");
   const [type, setType] = useState<SessionType | "all">("all");
   const [counsellor, setCounsellor] = useState("all");
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<SessionWithPeople | null>(null);
 
-  const counsellors = useMemo(() => Array.from(new Map((data ?? []).map((s) => [s.counsellorId, s.counsellor.name])).entries()), [data]);
-  const list = (data ?? []).filter((s) => (status === "all" || s.status === status) && (type === "all" || s.type === type) && (counsellor === "all" || s.counsellorId === counsellor));
+  const counsellorOptions = useMemo(() => [{ value: "all", label: "All counsellors" }, ...Array.from(new Map((data ?? []).map((s) => [s.counsellorId, s.counsellor.name])).entries()).map(([value, label]) => ({ value, label }))], [data]);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (data ?? []).filter((s) => (status === "all" || s.status === status) && (type === "all" || s.type === type) && (counsellor === "all" || s.counsellorId === counsellor) && (!q || `${s.userName} ${s.counsellor.name} ${s.topic}`.toLowerCase().includes(q)));
+  }, [data, search, status, type, counsellor]);
+  const { items, pagination } = paginate(filtered, page, 10);
+  const resetPage = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setPage(1); };
 
   return (
     <>
       <PageHeader eyebrow="Administration" title="Sessions" description="All counselling sessions across the platform." />
-      <div className="mb-4 flex flex-wrap gap-3">
-        <label className="sr-only" htmlFor="s-status">Status</label>
-        <select id="s-status" className={selectCls} value={status} onChange={(e) => setStatus(e.target.value as SessionStatus | "all")}>
-          <option value="all">All statuses</option>{["pending", "active", "completed", "declined"].map((s) => <option key={s} value={s}>{capitalise(s)}</option>)}
-        </select>
-        <label className="sr-only" htmlFor="s-type">Type</label>
-        <select id="s-type" className={selectCls} value={type} onChange={(e) => setType(e.target.value as SessionType | "all")}>
-          <option value="all">All types</option>{["chat", "voice", "video"].map((s) => <option key={s} value={s}>{capitalise(s)}</option>)}
-        </select>
-        <label className="sr-only" htmlFor="s-c">Counsellor</label>
-        <select id="s-c" className={selectCls} value={counsellor} onChange={(e) => setCounsellor(e.target.value)}>
-          <option value="all">All counsellors</option>{counsellors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-      </div>
-      <section className="card overflow-hidden">
-        {isLoading ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div> : list.length === 0 ? (
+      <TableCard
+        title="Counselling sessions"
+        description={`${filtered.length} sessions`}
+        toolbar={
+          <>
+            <SearchInput id="s-search" value={search} onChange={resetPage(setSearch)} placeholder="Search member, counsellor or topic" />
+            <FilterSelect id="s-status" label="Status" value={status} onChange={resetPage(setStatus)} options={[{ value: "all", label: "All statuses" }, ...(["pending", "active", "completed", "declined"] as const).map((s) => ({ value: s, label: capitalise(s) }))]} />
+            <FilterSelect id="s-type" label="Type" value={type} onChange={resetPage(setType)} options={[{ value: "all", label: "All types" }, ...(["chat", "voice", "video"] as const).map((s) => ({ value: s, label: capitalise(s) }))]} />
+            <FilterSelect id="s-c" label="Counsellor" value={counsellor} onChange={resetPage(setCounsellor)} options={counsellorOptions} />
+          </>
+        }
+      >
+        {isLoading ? (
+          <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        ) : items.length === 0 ? (
           <div className="p-5"><EmptyState icon={CalendarClock} title="No sessions" description="No sessions match these filters." /></div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wider text-ink-muted">
-                <tr>{["Member", "Counsellor", "Type", "Date", "Time", "Status", ""].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {list.map((s) => (
-                  <tr key={s.id} className="hover:bg-canvas">
-                    <td className="px-5 py-3 font-medium text-ink">{s.userName}</td>
-                    <td className="px-5 py-3"><span className="flex items-center gap-2"><Avatar name={s.counsellor.name} src={s.counsellor.photo || undefined} size="sm" />{s.counsellor.name}</span></td>
-                    <td className="px-5 py-3">{capitalise(s.type)}</td>
-                    <td className="px-5 py-3 text-ink-muted">{formatDate(s.scheduledAt)}</td>
-                    <td className="px-5 py-3 text-ink-muted">{formatTime(s.scheduledAt)}</td>
-                    <td className="px-5 py-3"><SessionStatusBadge status={s.status} /></td>
-                    <td className="px-5 py-3 text-right"><button onClick={() => setSelected(s)} className="text-sm text-forest-700 hover:underline">Details</button></td>
-                  </tr>
+          <>
+            <Table minWidth="min-w-[900px]">
+              <THead>
+                <Th>Member</Th><Th>Assigned counsellor</Th><Th>Type</Th><Th>Date</Th><Th>Time</Th><Th>Status</Th><Th className="text-right"><span className="sr-only">Actions</span></Th>
+              </THead>
+              <TBody>
+                {items.map((s) => (
+                  <Tr key={s.id}>
+                    <Td><span className="block font-medium text-ink">{s.userName}</span><span className="text-xs text-ink-muted">{s.topic}</span></Td>
+                    <Td><span className="flex items-center gap-2"><Avatar name={s.counsellor.name} src={s.counsellor.photo || undefined} size="sm" />{s.counsellor.name}</span></Td>
+                    <Td>{capitalise(s.type)}</Td>
+                    <Td className="text-ink-muted">{formatDate(s.scheduledAt)}</Td>
+                    <Td className="text-ink-muted tabular-nums">{formatTime(s.scheduledAt)}</Td>
+                    <Td><SessionStatusBadge status={s.status} /></Td>
+                    <Td className="text-right"><button onClick={() => setSelected(s)} className="text-sm font-medium text-forest-700 hover:underline">Details</button></Td>
+                  </Tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TBody>
+            </Table>
+            <TablePagination pagination={pagination} onPageChange={setPage} />
+          </>
         )}
-      </section>
+      </TableCard>
+
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Session details">
         {selected && (
           <dl className="space-y-3 text-sm">
