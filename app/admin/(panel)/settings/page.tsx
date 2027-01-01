@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Alert, PageHeader, Skeleton } from "@/components/ui/Feedback";
 import { Modal } from "@/components/ui/Modal";
-import { Toggle } from "@/components/ui/Toggle";
+import { SettingToggle } from "@/components/ui/Toggle";
 import { queryKeys } from "@/lib/query/keys";
 import { settingsService } from "@/services/settings.service";
 import type { AppSettings } from "@/types";
 
 export default function AdminSettingsPage() {
   const admin = useRequiredUser();
-  const { refresh } = useAuth();
+  const { revalidate } = useAuth();
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: queryKeys.admin.settings, queryFn: settingsService.get });
   const [draft, setDraft] = useState<AppSettings | null>(null);
@@ -23,7 +23,7 @@ export default function AdminSettingsPage() {
   const form = draft ?? data;
 
   const save = useMutation({ mutationFn: settingsService.update, onSuccess: (s) => { qc.setQueryData(queryKeys.admin.settings, s); setDraft(null); } });
-  const reset = useMutation({ mutationFn: settingsService.resetDemoData, onSuccess: () => { qc.clear(); refresh(); setConfirmReset(false); setDraft(null); } });
+  const reset = useMutation({ mutationFn: settingsService.resetDemoData, onSuccess: () => { qc.clear(); revalidate(); setConfirmReset(false); setDraft(null); } });
 
   if (!form) return <Skeleton className="h-96" />;
   const set = (patch: Partial<AppSettings>) => setDraft({ ...form, ...patch });
@@ -35,14 +35,12 @@ export default function AdminSettingsPage() {
         <section className="card p-6 sm:p-8">
           <h2 className="font-medium text-ink">Platform</h2>
           {save.isSuccess && !draft && <Alert tone="success" className="mt-4">Settings saved.</Alert>}
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <TextField label="Platform name" value={form.platformName} onChange={(e) => set({ platformName: e.target.value })} />
-            <TextField label="Support email" value={form.supportEmail} onChange={(e) => set({ supportEmail: e.target.value })} />
+          <div className="mt-5 max-w-md">
+            <TextField label="Support email" type="email" value={form.supportEmail} onChange={(e) => set({ supportEmail: e.target.value })} hint="Shown to members on the safety page." />
           </div>
           <div className="mt-4 divide-y divide-line border-y border-line">
-            <Toggle label="Allow new registrations" description="When off, the registration form will refuse new accounts." checked={form.allowRegistrations} onChange={(v) => set({ allowRegistrations: v })} />
-            <Toggle label="AI companion enabled" description="Temporarily disable the AI companion for all non-bereaved members. Bereaved members never have access." checked={form.aiCompanionEnabled} onChange={(v) => set({ aiCompanionEnabled: v })} />
-            <Toggle label="Auto-assign counsellors" description="Suggest a counsellor automatically when a member requests help (illustrative)." checked={form.counsellorAutoAssign} onChange={(v) => set({ counsellorAutoAssign: v })} />
+            <SettingToggle label="Allow new registrations" description="When off, the registration form will refuse new accounts." checked={form.allowRegistrations} onChange={(v) => set({ allowRegistrations: v })} />
+            <SettingToggle label="AI companion enabled" description="Temporarily disable the AI companion for all non-bereaved members. Bereaved members never have access." checked={form.aiCompanionEnabled} onChange={(v) => set({ aiCompanionEnabled: v })} />
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="ghost" disabled={!draft} onClick={() => setDraft(null)}>Discard</Button>

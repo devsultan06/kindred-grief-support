@@ -24,8 +24,8 @@ export default function CounsellorDashboardPage() {
   const availability = useMutation({
     mutationFn: (a: Availability) => counsellorService.setAvailability(counsellorId, a, user.id),
     onSuccess: (c) => {
-      qc.setQueryData(queryKeys.counsellor(counsellorId), c);
-      qc.invalidateQueries({ queryKey: queryKeys.counsellors });
+      qc.setQueryData(queryKeys.counsellors.detail(counsellorId), c);
+      qc.invalidateQueries({ queryKey: queryKeys.counsellors.all });
     },
   });
 

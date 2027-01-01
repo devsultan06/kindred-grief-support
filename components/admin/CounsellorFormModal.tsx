@@ -18,7 +18,7 @@ export function CounsellorFormModal({ open, counsellor, onClose, onSubmit, savin
   });
 
   return (
-    <Modal open={open} onClose={onClose} title={counsellor ? "Edit counsellor" : "Add counsellor"} width="max-w-2xl">
+    <Modal open={open} onClose={onClose} title={counsellor ? "Edit counsellor" : "Add counsellor"} width="lg">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">

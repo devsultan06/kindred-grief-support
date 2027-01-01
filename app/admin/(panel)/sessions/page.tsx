@@ -17,7 +17,7 @@ import { counsellingService, type SessionWithPeople } from "@/services/counselli
 import type { SessionStatus, SessionType } from "@/types";
 
 export default function AdminSessionsPage() {
-  const { data, isLoading } = useQuery({ queryKey: queryKeys.admin.sessions, queryFn: counsellingService.listAll });
+  const { data, isLoading } = useQuery({ queryKey: queryKeys.sessions.everything, queryFn: counsellingService.listAll });
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<SessionStatus | "all">("all");
   const [type, setType] = useState<SessionType | "all">("all");

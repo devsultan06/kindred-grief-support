@@ -11,10 +11,9 @@ import { Avatar } from "@/components/ui/Avatar";
 import { SessionStatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/Feedback";
-import { useSessionMessages } from "@/lib/hooks/useData";
 import { queryKeys } from "@/lib/query/keys";
 import { capitalise, classificationLabel, formatDateTime } from "@/lib/utils/format";
-import { counsellingService } from "@/services/counselling.service";
+import { counsellingService, type Viewer } from "@/services/counselling.service";
 import type { SessionStatus, SessionType } from "@/types";
 
 const typeIcon: Record<SessionType, typeof Phone> = { chat: MessageSquare, voice: Phone, video: Video };
@@ -30,21 +29,26 @@ export function CounsellingThread({ sessionId, viewer, backHref, notice }: Props
   const qc = useQueryClient();
   const [replying, setReplying] = useState(false);
   const isUser = viewer.kind === "user";
+  const who: Viewer = viewer.kind === "user" ? { userId: viewer.userId } : { counsellorId: viewer.counsellorId };
   const sessionQuery = useQuery({
-    queryKey: queryKeys.session_(sessionId),
-    queryFn: () => counsellingService.get(sessionId, isUser ? { userId: viewer.userId } : { counsellorId: viewer.counsellorId }),
+    queryKey: queryKeys.sessions.detail(sessionId),
+    queryFn: () => counsellingService.get(sessionId, who),
   });
-  const messages = useSessionMessages(sessionId, { poll: true });
+  const messages = useQuery({
+    queryKey: queryKeys.sessions.messages(sessionId),
+    queryFn: () => counsellingService.messages(sessionId, who),
+    enabled: sessionQuery.isSuccess,
+    refetchInterval: 5000,
+  });
   const scrollRef = useAutoScroll<HTMLDivElement>(`${messages.data?.length}-${replying}`);
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: queryKeys.messages(sessionId) });
-    qc.invalidateQueries({ queryKey: queryKeys.session_(sessionId) });
+    qc.invalidateQueries({ queryKey: queryKeys.sessions.detail(sessionId) });
   };
 
   const send = useMutation({
     mutationFn: async (body: string) => {
-      await counsellingService.sendMessage(sessionId, isUser ? "user" : "counsellor", body);
+      await counsellingService.sendMessage(sessionId, who, body);
       refresh();
       if (isUser && sessionQuery.data?.status === "active") {
         setReplying(true);
@@ -62,8 +66,7 @@ export function CounsellingThread({ sessionId, viewer, backHref, notice }: Props
     mutationFn: (status: SessionStatus) => counsellingService.setStatus(sessionId, status, isUser ? viewer.userId : viewer.actorId),
     onSuccess: () => {
       refresh();
-      qc.invalidateQueries({ queryKey: ["counsellor"] });
-      qc.invalidateQueries({ queryKey: ["user"] });
+      qc.invalidateQueries({ queryKey: queryKeys.sessions.all });
     },
   });
 
@@ -79,7 +82,7 @@ export function CounsellingThread({ sessionId, viewer, backHref, notice }: Props
   const subtitle = isUser ? s.counsellor.title : `${s.userAge ?? "—"} yrs · ${classificationLabel(s.userClassification)} member`;
 
   return (
-    <div className="-mx-5 -my-8 flex h-[calc(100vh-4rem)] flex-col sm:-mx-8 lg:-my-10 lg:h-screen">
+    <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-white px-5 py-3.5">
         <Link href={backHref} aria-label="Back" className="rounded-full p-2 text-ink-muted hover:bg-cream hover:text-ink"><ArrowLeft className="h-4 w-4" /></Link>
         <Avatar name={title} src={isUser ? s.counsellor.photo : undefined} />

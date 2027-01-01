@@ -27,7 +27,7 @@ export default function AICompanionPage() {
   const [typing, setTyping] = useState(false);
 
   // Third layer: the page itself refuses to render the chat without permission.
-  const conversations = useQuery({ queryKey: key, queryFn: () => aiChatService.listConversations(user), enabled: permissions.canAccessAI });
+  const conversations = useQuery({ queryKey: key, queryFn: () => aiChatService.listConversations(user.id), enabled: permissions.canAccessAI });
   const active = conversations.data?.find((c) => c.id === activeId) ?? null;
   const scrollRef = useAutoScroll<HTMLDivElement>(`${active?.messages.length}-${typing}`);
 
@@ -38,12 +38,12 @@ export default function AICompanionPage() {
   const upsert = (c: AIConversation) => qc.setQueryData<AIConversation[]>(key, (old = []) => [c, ...old.filter((o) => o.id !== c.id)]);
 
   const create = useMutation({
-    mutationFn: () => aiChatService.createConversation(user),
+    mutationFn: () => aiChatService.createConversation(user.id),
     onSuccess: (c) => { upsert(c); setActiveId(c.id); setShowHistory(false); },
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => aiChatService.deleteConversation(user, id),
+    mutationFn: (id: string) => aiChatService.deleteConversation(user.id, id),
     onSuccess: (_, id) => {
       qc.setQueryData<AIConversation[]>(key, (old = []) => old.filter((o) => o.id !== id));
       if (activeId === id) setActiveId(null);
@@ -54,14 +54,14 @@ export default function AICompanionPage() {
     mutationFn: async (text: string) => {
       let convoId = activeId;
       if (!convoId) {
-        const c = await aiChatService.createConversation(user);
+        const c = await aiChatService.createConversation(user.id);
         convoId = c.id;
         setActiveId(c.id);
       }
-      upsert(await aiChatService.addUserMessage(user, convoId, text));
+      upsert(await aiChatService.addUserMessage(user.id, convoId, text));
       setTyping(true);
       try {
-        upsert(await aiChatService.generateReply(user, convoId));
+        upsert(await aiChatService.generateReply(user.id, convoId));
       } finally {
         setTyping(false);
       }
@@ -93,7 +93,7 @@ export default function AICompanionPage() {
   );
 
   return (
-    <div className="-mx-5 -my-8 flex h-[calc(100vh-4rem)] sm:-mx-8 lg:-my-10 lg:h-screen">
+    <div className="flex h-full">
       <aside className="hidden w-72 shrink-0 border-r border-line bg-cream/50 md:block">{history}</aside>
       {showHistory && (
         <div className="fixed inset-0 z-40 md:hidden">

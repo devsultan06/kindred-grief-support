@@ -13,7 +13,7 @@ import { FilterSelect, SearchInput } from "@/components/ui/Filters";
 import { TablePagination } from "@/components/ui/Pagination";
 import { Table, TableCard, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Switch } from "@/components/ui/Toggle";
-import { useCounsellors } from "@/lib/hooks/useData";
+import { useCounsellors } from "@/lib/hooks/useCounsellors";
 import { paginate } from "@/lib/pagination";
 import { queryKeys } from "@/lib/query/keys";
 import type { CounsellorOutput } from "@/lib/validations/counsellor";
@@ -23,13 +23,13 @@ import type { Availability, Counsellor } from "@/types";
 export default function AdminCounsellorsPage() {
   const admin = useRequiredUser();
   const qc = useQueryClient();
-  const { data, isLoading } = useCounsellors(true);
+  const { data, isLoading } = useCounsellors({ includeInactive: true });
   const [modal, setModal] = useState<{ open: boolean; counsellor: Counsellor | null }>({ open: false, counsellor: null });
   const [flash, setFlash] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [availability, setAvailability] = useState<Availability | "all">("all");
   const [page, setPage] = useState(1);
-  const invalidate = () => { qc.invalidateQueries({ queryKey: queryKeys.counsellors }); qc.invalidateQueries({ queryKey: queryKeys.admin.overview }); };
+  const invalidate = () => { qc.invalidateQueries({ queryKey: queryKeys.counsellors.all }); qc.invalidateQueries({ queryKey: queryKeys.admin.overview }); };
 
   const save = useMutation({
     mutationFn: (v: CounsellorOutput) => (modal.counsellor ? counsellorService.update(modal.counsellor.id, v, admin.id) : counsellorService.create(v, admin.id)),
