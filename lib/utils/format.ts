@@ -1,3 +1,6 @@
+import { CLASSIFICATION_LABELS } from "@/lib/constants";
+import type { Classification } from "@/types";
+
 export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
   return new Date(iso).toLocaleDateString("en-GB", opts);
 }
@@ -34,6 +37,19 @@ export function capitalise(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export function classificationLabel(c?: string) {
-  return c === "bereaved" ? "Bereaved" : c === "non-bereaved" ? "Non-bereaved" : "—";
+export function classificationLabel(c?: Classification) {
+  return c ? CLASSIFICATION_LABELS[c] : "—";
+}
+
+/** YYYY-MM-DD in the user's local timezone (toISOString() would use UTC). */
+export function toLocalDateInput(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Combine a YYYY-MM-DD date and HH:mm time into a local Date. */
+export function fromLocalDateTime(date: string, time: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  return new Date(y, m - 1, d, hh, mm);
 }

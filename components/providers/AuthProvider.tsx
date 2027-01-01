@@ -1,45 +1,42 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getUserPermissions } from "@/lib/auth/permissions";
+import { sessionStore } from "@/lib/auth/session-store";
 import { authService } from "@/services/auth.service";
 import type { PublicUser, UserPermissions } from "@/types";
+
+sessionStore.configure(authService.resolveSession);
 
 interface AuthContextValue {
   user: PublicUser | null;
   permissions: UserPermissions;
   ready: boolean;
-  setUser: (user: PublicUser | null) => void;
-  refresh: () => void;
-  logout: () => void;
+  signIn: (user: PublicUser) => void;
+  signOut: () => void;
+  revalidate: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<PublicUser | null>(null);
-  const [ready, setReady] = useState(false);
+  const { user, ready } = useSyncExternalStore(sessionStore.subscribe, sessionStore.getSnapshot, sessionStore.getServerSnapshot);
 
-  const refresh = useCallback(() => setUser(authService.getCurrentUser()), []);
+  const signIn = useCallback((next: PublicUser) => {
+    queryClient.clear();
+    sessionStore.set(next);
+  }, [queryClient]);
 
-  useEffect(() => {
-    // Hydrate the simulated session from localStorage after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refresh();
-    setReady(true);
-  }, [refresh]);
-
-  const logout = useCallback(() => {
-    authService.logout();
-    setUser(null);
+  const signOut = useCallback(() => {
+    sessionStore.set(null);
     queryClient.clear();
   }, [queryClient]);
 
-  const value = useMemo(
-    () => ({ user, permissions: getUserPermissions(user), ready, setUser, refresh, logout }),
-    [user, ready, refresh, logout]
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, ready, permissions: getUserPermissions(user), signIn, signOut, revalidate: sessionStore.revalidate }),
+    [user, ready, signIn, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -51,7 +48,7 @@ export function useAuth() {
   return ctx;
 }
 
-/** For pages rendered inside a RoleGuard, where a user is guaranteed. */
+/** For components rendered inside a RoleGuard, where a signed-in user is guaranteed. */
 export function useRequiredUser(): PublicUser {
   const { user } = useAuth();
   if (!user) throw new Error("useRequiredUser used outside a guarded area");
