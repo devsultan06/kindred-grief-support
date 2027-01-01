@@ -1,5 +1,6 @@
 import { readDb, updateDb } from "@/lib/storage/db";
 import { delay } from "@/lib/utils/id";
+import { paginate, type PaginatedListResult } from "@/lib/pagination";
 import type { ProfileOutput } from "@/lib/validations/auth";
 import type { AccountStatus, Activity, Classification, CounsellingSession, PublicUser } from "@/types";
 import { logActivity } from "./activity.service";
@@ -14,12 +15,6 @@ export interface UserListParams {
   pageSize?: number;
 }
 
-export interface Paginated<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageCount: number;
-}
 
 export const userService = {
   async updateProfile(userId: string, input: ProfileOutput): Promise<PublicUser> {
@@ -37,7 +32,7 @@ export const userService = {
     });
   },
 
-  async list(params: UserListParams = {}): Promise<Paginated<PublicUser>> {
+  async list(params: UserListParams = {}): Promise<PaginatedListResult<PublicUser>> {
     await delay(350);
     const { search = "", classification = "all", status = "all", page = 1, pageSize = 10 } = params;
     const q = search.trim().toLowerCase();
@@ -48,9 +43,7 @@ export const userService = {
       .filter((u) => !q || [u.fullName, u.email, u.username].some((v) => v.toLowerCase().includes(q)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(toPublicUser);
-    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-    const safePage = Math.min(page, pageCount);
-    return { items: filtered.slice((safePage - 1) * pageSize, safePage * pageSize), total: filtered.length, page: safePage, pageCount };
+    return paginate(filtered, page, pageSize);
   },
 
   async getDetail(id: string): Promise<{ user: PublicUser; sessions: CounsellingSession[]; activity: Activity[]; aiConversationCount: number }> {
